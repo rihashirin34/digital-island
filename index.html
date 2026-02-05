@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Digital Island Escape</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(-45deg, #9cc272, #a3667c, #de78ba, #001f3f);
+    background-size: 400% 400%;
+    animation: ocean 12s ease infinite;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+  }
+
+  @keyframes ocean {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .container {
+    width: 90%;
+    max-width: 600px;
+    background: rgba(0,0,0,0.65);
+    padding: 35px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0,255,255,0.3);
+    animation: float 3s ease-in-out infinite;
+    position: relative;
+  }
+
+  @keyframes float {
+    0%,100%{ transform: translateY(0);}
+    50%{ transform: translateY(-8px);}
+  }
+
+  h1 { margin-bottom: 10px; text-shadow:0 0 10px cyan;}
+  p { font-size: 15px; line-height:1.6;}
+  input {
+    width: 80%; padding: 12px; margin-top: 18px;
+    border-radius: 10px; border: none; font-size: 16px; text-align: center;
+    outline:none;
+  }
+
+  button {
+    margin-top: 22px; padding: 12px 35px; border: none; border-radius: 30px;
+    background: linear-gradient(45deg,#00f2fe,#4facfe); color:black;
+    font-size: 16px; cursor:pointer; box-shadow: 0 0 15px #00f2fe;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  button:hover { transform: scale(1.05); box-shadow:0 0 25px #00f2fe; }
+
+  .feedback { margin-top: 15px; font-size: 14px; }
+  #timer { position:absolute; top:15px; right:20px; font-size:18px; color:#ffdc00; }
+  #score { position:absolute; top:15px; left:20px; font-size:18px; color:#00ffcc; }
+  #hintBtn { background: orange; color:black; margin-left:10px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>🌴 Digital Island Escape</h1>
+  <div id="score">Score: 0</div>
+  <div id="timer">Time: 60s</div>
+  <p id="question">
+    🔐 Level 1: Decode the signal<br><br>
+    01010111 01000101 01001100 01000011 01001111 01001101 01000101
+  </p>
+
+  <input type="text" id="answer" placeholder="Enter your answer">
+  <br>
+  <button onclick="checkAnswer()">Unlock</button>
+  <button id="hintBtn" onclick="useHint()">Hint (3)</button>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<audio id="correctSound"><source src="https://www.soundjay.com/buttons/sounds/button-3.mp3" type="audio/mpeg"></audio>
+<audio id="wrongSound"><source src="https://www.soundjay.com/buttons/sounds/button-10.mp3" type="audio/mpeg"></audio>
+<audio id="winSound"><source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg"></audio>
+
+<script>
+  const levels = [
+    {question:"🔐 Level 1: Decode the signal<br><br>01010111 01000101 01001100 01000011 01001111 01001101 01000101", answer:"WELCOME"},
+    {question:"🧭 Level 2: Island Sequence<br><br>3, 9, 27, ?", answer:"81"},
+    {question:"💻 Level 3: Programmer’s Cave<br><br>x = 4<br>y = 3<br>print(x**y)", answer:"64"},
+    {question:"🧠 Level 4: Ancient Cipher (+2)<br><br>GQVK", answer:"ISLAND"}
+  ];
+
+  let currentLevel = 0;
+  let score = 0;
+  let hints = 3;
+  let timeLeft = 60;
+  let timerInterval;
+
+  const feedback = document.getElementById("feedback");
+  const questionEl = document.getElementById("question");
+  const answerBox = document.getElementById("answer");
+  const timerEl = document.getElementById("timer");
+  const scoreEl = document.getElementById("score");
+  const hintBtn = document.getElementById("hintBtn");
+  const correctSound = document.getElementById("correctSound");
+  const wrongSound = document.getElementById("wrongSound");
+  const winSound = document.getElementById("winSound");
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    timeLeft = 60;
+    timerEl.innerText = "Time: " + timeLeft + "s";
+    timerInterval = setInterval(()=>{
+      timeLeft--;
+      timerEl.innerText = "Time: " + timeLeft + "s";
+      if(timeLeft<=0){ clearInterval(timerInterval); feedback.style.color="red"; feedback.innerText="⏰ Time's up!"; }
+    },1000);
+  }
+
+  function checkAnswer() {
+    if(timeLeft<=0) return;
+    const userAnswer = answerBox.value.trim().toUpperCase();
+    if(userAnswer === levels[currentLevel].answer) {
+      correctSound.play();
+      feedback.style.color="#00ffcc";
+      feedback.innerText="✅ Correct! Moving ahead...";
+      score += 10;
+      scoreEl.innerText = "Score: "+score;
+      setTimeout(nextLevel, 1000);
+    } else {
+      wrongSound.play();
+      feedback.style.color="red";
+      feedback.innerText="❌ Wrong! Try again.";
+    }
+  }
+
+  function nextLevel() {
+    currentLevel++;
+    answerBox.value = "";
+    feedback.innerText="";
+    hints = 3; hintBtn.innerText="Hint (3)";
+    if(currentLevel<levels.length) {
+      questionEl.innerHTML = levels[currentLevel].question;
+      startTimer();
+    } else {
+      clearInterval(timerInterval);
+      winSound.play();
+      document.body.innerHTML = `
+        <div class="container">
+          <h1>🎉 YOU ESCAPED!</h1>
+          <p>Final Score: ${score}</p>
+          <p>The boat has arrived. You escaped the Digital Island 🚤</p>
+        </div>
+      `;
+    }
+  }
+
+  function useHint() {
+    if(hints>0){
+      hints--;
+      hintBtn.innerText="Hint ("+hints+")";
+      feedback.style.color="yellow";
+      feedback.innerText="💡 Hint: The answer starts with '"+levels[currentLevel].answer[0]+"'";
+    } else {
+      feedback.style.color="red";
+      feedback.innerText="❌ No hints left!";
+    }
+  }
+
+  startTimer();
+</script>
+
+</body>
+</html>
+
